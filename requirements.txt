@@ -1,0 +1,10 @@
+pipecat-ai[websocket]
+fastapi
+uvicorn
+jinja2
+python-multipart
+websockets
+edge-tts
+yt-dlp
+python-dotenv
+loguru

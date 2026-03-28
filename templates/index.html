@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClawTube - YouTube Voice Bot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary: #00f2fe;
+            --secondary: #4facfe;
+            --bg: #0f172a;
+            --glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at top right, #1e293b, #0f172a);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .glass {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+        }
+        .btn-voice {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.4);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-voice:hover {
+            transform: scale(1.1);
+        }
+        .btn-voice.active {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 242, 254, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(0, 242, 254, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 242, 254, 0); }
+        }
+        .video-card {
+            transition: all 0.3s ease;
+        }
+        .video-card:hover {
+            transform: translateY(-8px);
+            background: rgba(255, 255, 255, 0.08);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--secondary); }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-12">
+            <div>
+                <h1 class="text-4xl font-semibold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">ClawTube</h1>
+                <p class="text-slate-400">AI Voice Assistant for YouTube</p>
+            </div>
+            <div id="status" class="glass px-4 py-2 text-sm text-slate-300">
+                <span class="inline-block w-2 h-2 rounded-full bg-green-500 mr-2"></span> Connected
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Bot Profile & Controls -->
+            <div class="lg:col-span-1 space-y-6">
+                <div class="glass p-8 text-center flex flex-col items-center">
+                    <div class="w-32 h-32 rounded-full mb-6 relative">
+                        <div class="absolute inset-0 bg-blue-500 opacity-20 filter blur-2xl rounded-full"></div>
+                        <img src="https://api.dicebear.com/7.x/bottts/svg?seed=YouTube" alt="Bot" class="relative z-10 w-full h-full">
+                    </div>
+                    <h2 class="text-xl font-medium mb-2">Claw assistant</h2>
+                    <p id="bot-status" class="text-slate-400 text-sm mb-8">Ready to help you find videos</p>
+                    
+                    <div id="voice-btn" class="btn-voice mb-6">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                    </div>
+                    <p class="text-sm text-slate-500">Click and speak or type below</p>
+                </div>
+
+                <div class="glass p-6">
+                    <div class="flex gap-2">
+                        <input type="text" id="text-input" placeholder="Type a search query..." class="bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-2 flex-grow focus:outline-none focus:ring-2 focus:ring-cyan-500 text-slate-100">
+                        <button id="send-btn" class="bg-cyan-600 hover:bg-cyan-500 px-4 py-2 rounded-xl transition duration-200">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="lg:col-span-2 space-y-6">
+                <div class="glass p-6 min-h-[500px]">
+                    <div class="flex items-center justify-between mb-8">
+                        <h3 class="text-xl font-medium" id="results-title">Search Results</h3>
+                        <div id="loading" class="hidden">
+                            <div class="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-cyan-400"></div>
+                        </div>
+                    </div>
+                    
+                    <div id="results-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Videos appear here -->
+                        <div class="col-span-full text-center text-slate-500 mt-20">
+                            <p>No results yet. Try saying "Search for Interstellar Soundtrack"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Audio Element -->
+    <audio id="bot-audio" style="display:none"></audio>
+
+    <script>
+        const ws = new WebSocket(`ws://${location.host}/ws`);
+        const voiceBtn = document.getElementById('voice-btn');
+        const textInput = document.getElementById('text-input');
+        const sendBtn = document.getElementById('send-btn');
+        const resultsGrid = document.getElementById('results-grid');
+        const botStatus = document.getElementById('bot-status');
+        const audioEl = document.getElementById('bot-audio');
+
+        let recognition;
+        let currentResults = [];   // tracks what's currently displayed
+
+        if ('webkitSpeechRecognition' in window) {
+            recognition = new webkitSpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                voiceBtn.classList.add('active');
+                botStatus.innerText = "Listening...";
+            };
+
+            recognition.onresult = (event) => {
+                const speechToText = event.results[0][0].transcript.trim();
+                textInput.value = speechToText;
+
+                // Try to handle "play N" client-side first (instant, no LLM)
+                if (!handleVoicePlayCommand(speechToText)) {
+                    sendVoiceMessage(speechToText);  // fall back to LLM
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error(event.error);
+                botStatus.innerText = "Error - try again";
+                voiceBtn.classList.remove('active');
+            };
+
+            recognition.onend = () => {
+                voiceBtn.classList.remove('active');
+                if (botStatus.innerText === "Listening...") botStatus.innerText = "Ready";
+            };
+        }
+
+        // Parse voice commands like "play 1", "open the second video", "play last one"
+        function handleVoicePlayCommand(text) {
+            const lower = text.toLowerCase();
+            const wordToNum = {
+                'first': 0, 'one': 0, '1': 0,
+                'second': 1, 'two': 1, '2': 1,
+                'third': 2, 'three': 2, '3': 2,
+                'fourth': 3, 'four': 3, '4': 3,
+                'fifth': 4, 'five': 4, '5': 4,
+                'sixth': 5, 'six': 5, '6': 5,
+                'seventh': 6, 'seven': 6, '7': 6,
+                'eighth': 7, 'eight': 7, '8': 7,
+                'last': currentResults.length - 1,
+            };
+
+            const isPlayIntent = /\b(play|open|watch|launch|start)\b/.test(lower);
+            if (!isPlayIntent || currentResults.length === 0) return false;
+
+            for (const [word, idx] of Object.entries(wordToNum)) {
+                if (lower.includes(word) && idx >= 0 && idx < currentResults.length) {
+                    const video = currentResults[idx];
+                    botStatus.innerText = `Opening: ${video.title}`;
+                    window.open(`https://www.youtube.com/watch?v=${video.id}`, '_blank');
+                    return true;
+                }
+            }
+            return false;  // no match, let LLM handle it
+        }
+
+        ws.onmessage = async (event) => {
+            if (event.data instanceof Blob) {
+                // Audio chunk
+                const url = URL.createObjectURL(event.data);
+                audioEl.src = url;
+                audioEl.play();
+            } else {
+                // Command/Data
+                const data = JSON.parse(event.data);
+                if (data.type === 'search-results') {
+                    displayResults(data.results);
+                } else if (data.type === 'redirect') {
+                    window.open(`https://www.youtube.com/watch?v=${data.video_id}`, '_blank');
+                } else if (data.type === 'text') {
+                    botStatus.innerText = data.text;
+                }
+            }
+        };
+
+        // Fast path: text input → /api/search directly (no LLM round-trip)
+        async function searchDirect(text) {
+            if (!text.trim()) return;
+            textInput.value = '';
+            botStatus.innerText = 'Searching...';
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('results-title').innerText = `Results for "${text}"`;
+            try {
+                const res = await fetch(`/api/search?q=${encodeURIComponent(text)}`);
+                const data = await res.json();
+                displayResults(data.results);
+                botStatus.innerText = `Found ${data.results.length} results`;
+            } catch (e) {
+                botStatus.innerText = 'Search failed – try again';
+                document.getElementById('loading').classList.add('hidden');
+                console.error(e);
+            }
+        }
+
+        // Slow path: voice input → WebSocket → LLM → tool call (conversational)
+        function sendVoiceMessage(text) {
+            if (!text) return;
+            ws.send(JSON.stringify({ type: 'user-chat-message', text }));
+            document.getElementById('loading').classList.remove('hidden');
+            botStatus.innerText = 'Thinking...';
+        }
+
+        sendBtn.onclick = () => searchDirect(textInput.value);
+        textInput.onkeypress = (e) => { if (e.key === 'Enter') searchDirect(textInput.value); };
+        voiceBtn.onclick = () => { recognition && recognition.start(); };
+
+        function displayResults(results) {
+            currentResults = results;   // store for voice "play N" commands
+            document.getElementById('loading').classList.add('hidden');
+            resultsGrid.innerHTML = '';
+            if (results.length === 0) {
+                resultsGrid.innerHTML = '<div class="col-span-full text-center text-slate-500">No results found.</div>';
+                return;
+            }
+            results.forEach((video, index) => {
+                const card = document.createElement('div');
+                card.className = 'video-card glass p-4 cursor-pointer hover:bg-slate-800/40 relative group';
+                card.innerHTML = `
+                    <div class="absolute top-2 left-2 bg-blue-600/80 text-white text-xs px-2 py-1 rounded-md z-10">#${index+1}</div>
+                    <img src="${video.thumbnail}" class="w-full h-32 object-cover rounded-xl mb-3 shadow-lg group-hover:scale-105 transition-transform duration-300" />
+                    <h4 class="text-sm font-medium line-clamp-2">${video.title}</h4>
+                `;
+                card.onclick = () => window.open(`https://www.youtube.com/watch?v=${video.id}`, '_blank');
+                resultsGrid.appendChild(card);
+            });
+            botStatus.innerText = `Found ${results.length} results — say "play 1" to open one`;
+        }
+    </script>
+</body>
+</html>

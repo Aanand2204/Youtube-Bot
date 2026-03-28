@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[oc]
+*.pyo
+build/
+dist/
+wheels/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+interenv/
+
+# Environment variables (contains secrets)
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+logs/
